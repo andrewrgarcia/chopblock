@@ -4,13 +4,11 @@
 //! NO_COLOR is set, every helper here degrades to plain text. Callers never
 //! branch on it — a redirected `chop stats` is diffable without a filter.
 //!
-//! The decision itself is a pure function of two inputs, kept separate from
-//! the ambient lookup that supplies them. That split is deliberate: a test
-//! that asks the *process* whether it has a terminal answers differently under
-//! `cargo test` (stdout is the developer's terminal) than under `cargo test |
-//! cat` (stdout is a pipe), which makes it a test of the invocation rather
-//! than of the code. `decide` can be checked exhaustively; `color_enabled`
-//! only wires it to the environment.
+//! The decision is a pure function of two inputs, kept separate from the
+//! ambient lookup that supplies them. A test that asks the *process* whether
+//! it has a terminal answers differently under `cargo test` than under
+//! `cargo test | cat`, which makes it a test of the invocation rather than of
+//! the code.
 
 use std::io::IsTerminal;
 use std::sync::OnceLock;
@@ -18,8 +16,8 @@ use std::sync::OnceLock;
 static COLOR: OnceLock<bool> = OnceLock::new();
 
 /// The policy, as a pure function. NO_COLOR wins over everything — that is the
-/// point of the convention (https://no-color.org): a user who sets it should
-/// never have to also redirect.
+/// point of the convention: a user who sets it should never also have to
+/// redirect.
 pub fn decide(no_color: bool, is_tty: bool) -> bool {
     !no_color && is_tty
 }
