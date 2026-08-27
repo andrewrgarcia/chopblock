@@ -851,6 +851,8 @@ fn main() {
 3. Whether to accept `- [ ]` items outside any `###` block (a flat chop). The Python ignores them; a Warn is probably kinder.
 4. The Detail-shrink thresholds (40% / 8 lines). Ship them, then tune from real takes; they only gate a Warn.
 
+**Closed since:** the punctuation question in `key()` — settled 2026-08-26, apostrophes elide and other marks join. See `tests/fixtures/DIVERGENCES.md` and SPEC §5b.
+
 Everything else is decided above. Settled in the review pass, so they don't get re-litigated: unwrap is structural (§2b); keys are file-scoped and duplicates are an Error (§5); `--force` never overrides an Error (§2b); rename = Levenshtein similarity ≥ 0.80 (§5); Detail is audited (§5c); no `atty` (§8); the oracle can be overruled with a marked divergence (§7 M3).
 
 
@@ -887,3 +889,14 @@ Two things worth carrying forward:
 Model: Sonnet-class, thinking on, high effort. This is the product; `unwrap()` and `verify()` semantics decide whether anyone trusts `take`.
 Start by reading §2b, §5, §5c of this file and `src/chop/key.rs`. Port `clipboard.rs` from `yggdrasil-cli/src/pick/clipboard.rs` verbatim, tests included.
 Blocked on nothing.
+
+
+### 2026-08-26 — `prompts/update.md` written; punctuation settled
+
+`prompts/update.md` was the gap M0 left: the plan said to merge the old `ingest.md` and `roll.md` under the packet contract, and only `audit.md` and `brief.md` had been carried over. Three shipped doc lines pointed at files that did not exist (`SPEC.md:113`, `PROTOCOL.md:17`, `PROTOCOL.md:27`); all three now point at `update.md`.
+
+One file rather than two, because the packet header carries `mode: update | roll` — the model is told which job it is doing, so it cannot read the wrong instructions. Ingesting raw notes stopped being a mode of its own and became a section, since both modes do it. The prompt ends with a section listing what `take` refuses versus what it merely flags; telling the model the acceptance criteria up front should cut the refuse-and-retry loop.
+
+**Punctuation in `key()` settled early**, ahead of M2 rather than in M3, because `take` is where it bites and the migration cost was zero on the day exactly one private block existed. Apostrophes elide, other marks join. Both implementations changed together, so it is a format decision rather than a divergence; the reasoning is in `tests/fixtures/DIVERGENCES.md`. **42 lib tests + 6 integration.**
+
+The refinement worth remembering: the first attempt made *all* punctuation a joiner, and the test suite caught that it split `supplier's` into `supplier s` — which would break on any model that drops an apostrophe, the very failure the change was meant to prevent. Third time the tests have been right and the expectation wrong.

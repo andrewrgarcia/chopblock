@@ -98,7 +98,14 @@ Rules:
 
 ## 5b. Identity and collisions
 
-An item's **key** is its head, normalized: strip tags, `@who`, the evidence pointer, `~HH:MM`, `**`, backticks, `(see detail)`, and a leading `DROP:`; take the text before the first ` — `; lowercase; drop punctuation; collapse whitespace.
+An item's **key** is its head, normalized: strip tags, `@who`, the evidence pointer, `~HH:MM`, `**`, backticks, `(see detail)`, and a leading `DROP:`; take the text before the first ` — `; lowercase; normalize punctuation; collapse whitespace.
+
+Punctuation is normalized in two ways, because a model retyping a head will normalize it too:
+
+- An **apostrophe is an elision** and vanishes, so `supplier's` and `suppliers` are one item.
+- **Every other mark is a joiner** and becomes a space, so `byte-diff`, `byte diff` and `byte/diff` are one item.
+
+Treating them alike would either fuse two words that were never one or split a word that always was, and either shows up in `chop take` as an item dropped plus an item added.
 
 Keys are **file-scoped**. Two items in one chop that normalize to the same key are a lint Error — they cannot be tracked apart, and it is always a writing mistake. Keys are deliberately *not* scoped per block: moving an item between blocks is normal reprioritization, and block-scoped keys would make every move look like a drop plus an add.
 

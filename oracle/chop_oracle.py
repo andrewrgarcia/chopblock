@@ -68,7 +68,11 @@ class Item:
         s = re.sub(r"^DROP:\s*", "", s, flags=re.I)
         # keep only the part before the first em-dash; the head is the identity
         s = re.split(r"\s+[—–-]{1,2}\s+", s, maxsplit=1)[0]
-        s = re.sub(r"[^\w\s]", "", s.lower())
+        # Apostrophes are elisions and vanish; every other punctuation mark is
+        # a joiner and becomes a space. So "supplier's" == "suppliers", and
+        # "byte-diff" == "byte diff".
+        s = re.sub(r"['\u2019]", "", s.lower())
+        s = re.sub(r"[^\w\s]", " ", s)
         return re.sub(r"\s+", " ", s).strip()
 
     def render(self) -> str:

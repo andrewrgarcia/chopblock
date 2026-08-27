@@ -29,6 +29,14 @@ pub fn key(full: &str) -> String {
 
     s = head_of(&s);
 
+    // Two kinds of punctuation, two treatments, and the difference matters
+    // because a model retyping a head will normalize both.
+    //
+    // An apostrophe is an *elision*: "supplier's" and "suppliers" are the same
+    // word, so it vanishes. Everything else is a *joiner*: "byte-diff" and
+    // "byte diff" are the same phrase, so it becomes a space. Treating them
+    // alike either fuses two words that were never one, or splits one word
+    // that always was — and both show up as a dropped item plus a new one.
     let mut out = String::with_capacity(s.len());
     let mut space = true; // suppress a leading space
     for c in s.chars() {
@@ -37,7 +45,9 @@ pub fn key(full: &str) -> String {
                 out.push(lc);
             }
             space = false;
-        } else if c.is_whitespace() && !space {
+        } else if c == '\'' || c == '\u{2019}' {
+            // elision: join the halves, leave `space` as it was
+        } else if !space {
             out.push(' ');
             space = true;
         }
@@ -154,35 +164,42 @@ mod tests {
 
     #[test]
     fn the_head_is_what_survives_the_dash() {
-        // Punctuation is deleted, not replaced with a space, so `routing-api`
-        // and `routing api` are the same item — which is what someone who
-        // retyped a head from memory would want.
         assert_eq!(
-            key("Cap the routing-api leak — without it, it's back tomorrow"),
-            "cap the routingapi leak"
+            key("Cost the spring menu — chef asked for it directly"),
+            "cost the spring menu"
         );
         // Same item, a day later, with the outcome written in.
         assert_eq!(
-            key("Cap the routing-api leak — 6000M + restart 04:00. Fleet 12.15 → 4.60 GB"),
-            "cap the routingapi leak"
+            key("Cost the spring menu — first pass done on 14 of 19 dishes"),
+            "cost the spring menu"
         );
     }
 
-    /// Documents a known sharp edge rather than endorsing it: because
-    /// punctuation is deleted rather than replaced with a space, a hyphen and
-    /// a space are *not* interchangeable inside a head. If a model rewrites
-    /// "Byte-diff" as "Byte diff", `verify` sees a drop plus an add rather
-    /// than the same item. The rename check (similarity 0.89 here) catches it
-    /// as a Warn, so nothing is lost silently — but see
-    /// tests/fixtures/DIVERGENCES.md for the open question.
+    /// A model that tidies punctuation out of a head must not make the record
+    /// look like one item was dropped and another appeared. This is the reason
+    /// punctuation normalizes to a space rather than to nothing.
     #[test]
-    fn hyphenation_currently_changes_the_key() {
-        assert_ne!(key("Byte-diff the output"), key("Byte diff the output"));
-        let close = similarity(&key("Byte-diff the output"), &key("Byte diff the output"));
-        assert!(
-            close >= RENAME_SIMILARITY,
-            "a hyphen change must at least be caught as a rename, got {close}"
-        );
+    fn punctuation_never_splits_an_item_in_two() {
+        assert_eq!(key("Byte-diff the output"), key("Byte diff the output"));
+        assert_eq!(key("ETA-to-dock counter"), key("ETA to dock counter"));
+        assert_eq!(key("Re-theme the examples"), key("Re theme the examples"));
+        assert_eq!(key("the POS/till export"), key("the POS till export"));
+    }
+
+    /// But it must not fuse two words that were never one, or every item
+    /// beginning with the same verb would collide.
+    /// An apostrophe is an elision, not a joiner: a model that drops one must
+    /// not thereby split the item in two.
+    #[test]
+    fn apostrophes_close_up_rather_than_splitting() {
+        assert_eq!(key("the supplier's butter"), key("the suppliers butter"));
+        assert_eq!(key("chef\u{2019}s card"), key("chefs card"));
+    }
+
+    #[test]
+    fn normalizing_punctuation_does_not_fuse_neighbours() {
+        assert_ne!(key("Cost the menu"), key("Costthe menu"));
+        assert_eq!(key("a—b"), "a b");
     }
 
     #[test]
@@ -211,8 +228,8 @@ mod tests {
     #[test]
     fn a_head_with_no_dash_is_the_whole_item() {
         assert_eq!(
-            key("Byte-diff container vs supervisor output"),
-            "bytediff container vs supervisor output"
+            key("Side-by-side the new supplier butter against ours"),
+            "side by side the new supplier butter against ours"
         );
     }
 

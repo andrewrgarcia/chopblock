@@ -28,7 +28,7 @@ And because it's plain text with a fixed shape, the model you already work with 
 
 **Mode A — chat.** Works with **nothing installed**. Every chop carries its own update protocol inside it, so pasting one into Claude, ChatGPT, or any text box is enough for the model to update it correctly. The binary just makes the round-trip fast and safe.
 
-**Modchopblock(3)e B — agent.** Claude Code, Cowork, anything with a filesystem: the agent edits the chop directly and runs `chop lint`. Same file, no clipboard.
+**Mode B — agent.** Claude Code, Cowork, anything with a filesystem: the agent edits the chop directly and runs `chop lint`. Same file, no clipboard.
 
 ---
 
