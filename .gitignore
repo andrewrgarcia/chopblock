@@ -1,0 +1,6 @@
+/target
+Cargo.lock
+/block/
+/.chop/
+*.pack.md
+__pycache__/

@@ -1,0 +1,25 @@
+[package]
+name = "chopblock"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "A plain-markdown daily work record with a grammar: ordered by priority, measured, rolled honestly, readable by a model."
+license = "MIT"
+repository = "https://github.com/andrewrgarcia/chopblock"
+readme = "README.md"
+keywords = ["worklog", "markdown", "cli", "productivity", "llm"]
+categories = ["command-line-utilities"]
+exclude = ["oracle/", "tests/fixtures/"]
+
+[[bin]]
+name = "chop"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+colored = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[lib]
+name = "chopblock"
+path = "src/lib.rs"

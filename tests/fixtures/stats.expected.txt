@@ -1,0 +1,26 @@
+date        opened  closed  open  urgent  slipped  waiting  policy
+2026-03-09      18       7    11       4        0        2       0
+2026-03-10      11       8    14       2        2        4       2
+
+slip rate: 2/4 urgent items rolled at least once
+
+aging (open items in 2026-03-10.md):
+days  flags        block                 item
+   1  !S           spring-menu           **Cost the spring menu** — **first pass done on 14 of 19 dis
+   1    @          spring-menu           Allergen card from the chef — per dish or per station? Where
+   1               spring-menu           Garnish spec for the halibut — did Dani answer?
+   1               walk-in               Sporadic warm spells — start logging them. **Compressor rule
+   1  !S           prep-line             21 containers with no date label — **21 → 12** today, nothin
+   1               supplier trial        Side-by-side the new supplier's butter against ours
+   1               supplier trial        Photo log of the plate-ups — without it a new cook has nothi
+   0               spring-menu           **Plate-count board** — the numbers work end to end, it stil
+   0    @P         spring-menu           **Decide the cut-off for the board** — counting only **confi
+   0    @          spring-menu           Map the shared prep items for the handover @chef
+   0     P         equipment             Decide target: second fridge vs a reach-in on the line — dep
+   0               equipment             Trial the prep-sheet template on the cold station
+   0               prep-line             Time the pass on Friday service
+   0    @ B        supplier trial        Ask the supplier for fat content and churn date before we sw
+
+flags: ! urgent · S slipped · @ waiting · P policy · B blocked
+
+waiting on: @chef (2), @gm (1), @supplier (1)
