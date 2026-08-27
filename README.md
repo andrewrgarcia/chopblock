@@ -1,7 +1,6 @@
 <p align="center">
-  <img width="200" alt="ChopBlock" src="assets/logo.png" />
+  <img width="200" alt="chopblock" src="https://github.com/user-attachments/assets/REPLACE-ME" />
 </p>
-
 
 <h1 align="center">ChopBlock</h1>
 
@@ -29,7 +28,7 @@ And because it's plain text with a fixed shape, the model you already work with 
 
 **Mode A — chat.** Works with **nothing installed**. Every chop carries its own update protocol inside it, so pasting one into Claude, ChatGPT, or any text box is enough for the model to update it correctly. The binary just makes the round-trip fast and safe.
 
-**Mode B — agent.** Claude Code, Cowork, anything with a filesystem: the agent edits the chop directly and runs `chop lint`. Same file, no clipboard.
+**Modchopblock(3)e B — agent.** Claude Code, Cowork, anything with a filesystem: the agent edits the chop directly and runs `chop lint`. Same file, no clipboard.
 
 ---
 

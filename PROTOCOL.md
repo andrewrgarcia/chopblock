@@ -14,7 +14,7 @@ The format is in [SPEC.md](SPEC.md). This is how you *use* it: the daily loop, t
 
 ### Open (5 min, start of day)
 
-1. Roll yesterday's cut: `chop roll block` — or give a model yesterday's chop plus your raw notes with `prompts/roll.md`.
+1. Roll yesterday's chop: `chop roll` — or hand a model the packet with `chop print --mode roll --copy` and take the reply back.
 2. **Reorder the blocks.** This is the one thing the roll can't do for you. Ask: what does the person I report to want to see first today? That's block 1. Put `priority_1` in the front matter.
 3. Read every `#slipped`. Each one is a question: *do it today, drop it with a reason, or admit it isn't urgent and remove the `!`.* Leaving it tagged and untouched is the one thing the protocol forbids.
 4. Delete carried detail that no longer changes what anyone does.
@@ -24,7 +24,7 @@ The format is in [SPEC.md](SPEC.md). This is how you *use* it: the daily loop, t
 - Tick items as you close them. Add items as they arrive — into the right block, at the right position.
 - When you learn a number, write the number. When you make a decision that isn't code, tag it `#policy` and name who owns it.
 - When something is waiting on someone, `@` them. This is not blame; it's the record of where the time went.
-- Dictate if that's faster. Raw notes become items via `prompts/ingest.md`. Don't polish during the day.
+- Dictate if that's faster. Raw notes become items when you say "update my list" — `prompts/update.md` tells the model how to ingest them. Don't polish during the day.
 
 ### Close (10 min, end of day)
 

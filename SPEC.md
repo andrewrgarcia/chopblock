@@ -110,7 +110,7 @@ Every number is **measured** unless tagged `#est` or written next to a hedge wor
 
 ## 7. Rolling
 
-Rolling produces chop *N+1* from chop *N*. Tools do it mechanically; a model does it with judgment (see `prompts/roll.md`). The mechanical rules:
+Rolling produces chop *N+1* from chop *N*. `chop roll` does it mechanically; a model does it with judgment when handed a packet in `mode: roll` (see `prompts/update.md`). The mechanical rules:
 
 1. Copy front matter. Set `date` to the new day and `from` to the old filename.
 2. For each Index block, keep the block heading and **only the open items**. Closed items are dropped — their record is the old chop and its evidence.
