@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="200" alt="chopblock" src="https://github.com/user-attachments/assets/REPLACE-ME" />
+  <img width="200" alt="chopblock" src="/assets/logo.png" />
 </p>
 
 <h1 align="center">ChopBlock</h1>
