@@ -1,16 +1,33 @@
-# ChopBlock — Chop Format v0.1
+# ChopBlock — Block Format v0.2
 
-A **chop** is one markdown file for one day. A **block** is a directory of chops. This document is the grammar. Everything a tool or a model needs to read or write a chop is here.
+A **chop** is one item of work. A **block** is one markdown file holding the chops for a period — usually a day. A directory of blocks is a **board**.
 
-The spec is deliberately small. If a rule isn't here, it isn't a rule.
+This document is the grammar. Everything a tool or a model needs in order to read or write a block is here. The spec is deliberately small: if a rule isn't here, it isn't a rule.
+
+> **Changed in v0.2.** The words moved. What v0.1 called a *chop* (the file) is now a **block**; what it called a *block* (a priority group) is now a **section**; and *chop* now means a single item. Blocks also gained an `id`, an optional `until` for spans, and a `budget`.
 
 ---
 
 ## 1. File
 
-- Path: `<block>/<YYYY-MM-DD>.md`. One chop per day per author.
+```
+BLOCK-YYYYMMDD-<shortid>.md
+BLOCK-20260827-95b3d845.md
+```
+
+- Path: `<board>/BLOCK-<YYYYMMDD>[-<shortid>].md`, where the date is the block's **anchor** — its first day — and `shortid` is the first eight characters of the block's `id`.
 - Encoding: UTF-8. Line endings: LF.
-- A chop has, in order: **front matter**, **title**, **Index**, **Detail**. Nothing else.
+- A block has, in order: **front matter**, **protocol block**, **title**, **Index**, **Detail**. Nothing else.
+
+Three things the name buys, and each is why the id is in it rather than only inside the file:
+
+- **Identity without opening anything.** `ls` says which block is which, and a block attached to a mail or dropped in a chat keeps its name.
+- **Room for more than one block on a date.** Spans, or a second block for the same day, would collide under a bare date.
+- **Chronological sort for free**, because `YYYYMMDD` sorts as text and the id breaks ties stably.
+
+**Accepted but never written:** `BLOCK-YYYYMMDD.md` for a block that has no id yet, and the bare `YYYY-MM-DD.md` that format v0.1 used. Both read without complaint; lint Hints that a rename is available, and the first write that mints an id renames the file. A format that cannot read what it wrote last month is not a durable format.
+
+The front matter `date` and the filename's date must agree, and if the filename carries an id it must be the front matter's. Either mismatch is a lint Error — a file whose name lies about its contents is worse than one with no name at all.
 
 ## 2. Front matter
 
@@ -18,133 +35,169 @@ YAML between `---` fences. Flat keys only — no nesting.
 
 | key | required | meaning |
 |---|---|---|
-| `date` | yes | `YYYY-MM-DD`. Must match the filename. |
+| `date` | yes | `YYYY-MM-DD`. The anchor. Must match the date in the filename. |
 | `author` | yes | Free text. Convention: `Name · Team`. |
-| `from` | no | Filename of the chop this one was rolled from. Absent on the first chop of a block. |
-| `priority_1` | no | Name of block 1. Redundant with the Index on purpose — it lets a reader (or a grep) see the day's top priority without parsing. |
-| `team` | no | Free text. |
-| `tags` | no | Comma-separated. |
+| `id` | no | UUID. Optional so a person with nothing installed can write a block by hand; the tool mints one on the first write. See §2a. |
+| `until` | no | `YYYY-MM-DD`. The last day covered, when a block spans more than one. See §2b. |
+| `from` | no | The `id` of the block this one was rolled from. Absent on the first block of a board. |
+| `budget` | no | Integer. Open chops this block is meant to hold before it warns. Default 20. See §2c. |
+| `priority_1` | no | Name of section 1. Redundant with the Index on purpose — it lets a reader or a grep see the top priority without parsing. |
+| `team`, `tags` | no | Free text. |
 
-Unknown keys are allowed and preserved by tools.
+Unknown keys are allowed and preserved in source order.
 
-## 2b. Protocol block
+### 2a. Identity
 
-Immediately after the front matter, every chop carries a versioned HTML comment telling a model how to update it. `chop new` and `chop roll` write it; `chop lint` warns when it is missing or outdated. It renders as nothing in any Markdown viewer.
+A block's id is a UUID in the front matter and its **first eight characters** everywhere a person reads it. Same split as a git hash: the long form is for the machine, the short form is for the eye.
 
-The current text is `chopblock:protocol 0.1` — see any file in `examples/`. Tools locate it by the opening token `<!-- chopblock:protocol ` and read the version that follows.
+```markdown
+---
+id: 95b3d845-1c2f-4e88-9a01-77c3b2e4f6d1
+date: 2026-08-27
+---
+```
 
-## 3. Title
+Three consequences, each deliberate:
 
-One `# ` line. Convention: `# Chop — <date>`. Tools don't parse it.
+- **`from:` points at an id, not a filename.** A block can be retitled, re-anchored, or given a span without breaking the chain behind it.
+- **The id is optional.** Mode A's whole claim is that a block can be kept in a bare editor with nothing installed, and nobody mints a UUID by hand. A missing id is a lint Hint, never an Error, and the first `roll` or `take` adopts one.
+- **A rolled block gets a new id.** It is a new record. Carrying the id forward would make two files claim to be the same block.
 
-## 4. Index
+### 2b. Span
 
-Begins with `## Index`. Contains one or more **blocks**, each a `### ` heading followed by **items**.
+`date` is the anchor and is always required. `until` extends the block to cover a week, a month, or any range whose last day it names. Everything that sorts, ages, or rolls keys off `date`, so spans cost nothing structurally.
 
-### 4.1 Blocks
+Spans are permitted because the period is the worker's call, not the format's. They are not encouraged: everything sharp about a block — the slip tag, the aging column, the roll — is sharpened by a short period. A month cannot slip; it only sags.
+
+### 2c. Budget
+
+`budget` is the number of open chops a block is meant to hold. Absent, it is 20.
+
+It exists because **a model in the loop is an asymmetric pump**: adding a chop costs nothing, carrying one is automatic, and retiring one requires a written `DROP:` reason. Left alone, every block converges on a backlog wearing a day's clothes. Exceeding the budget is a lint Warn and colours the board's open count. It is never an Error, and nothing is ever closed or archived automatically — the format's job is to make the imbalance visible, and the human's job is to decide what goes.
+
+## 3. Protocol block
+
+Immediately after the front matter, every block carries a versioned HTML comment telling a model how to update it. `chop new` and `chop roll` write it; `chop lint` warns when it is missing or outdated. It renders as nothing in any Markdown viewer.
+
+It lives inside the file rather than in the tool because pasting a block into a chat window has to be enough on its own. Tools locate it by the opening token `<!-- chopblock:protocol ` and read the version that follows.
+
+## 4. Title
+
+One `# ` line, by convention:
+
+```
+# Block — 2026-08-27 #95b3d845
+# Block — 2026-08-24 → 2026-08-30 #a3f91c02
+```
+
+Date (or span), then the short id. Tools don't parse it; they rewrite it on roll.
+
+## 5. Index
+
+Begins with `## Index`. Contains one or more **sections**, each a `### ` heading followed by **chops**.
+
+### 5.1 Sections
 
 ```
 ### <n> · <name>
 ```
 
-- `n` is a 1-based integer. Blocks are numbered in **priority order**, 1 = highest.
+- `n` is a 1-based integer. Sections are numbered in **priority order**, 1 = highest.
 - The separator is ` · ` (U+00B7). Tools also accept `.`, `:` or `-`.
-- Block names are stable across days so items can be tracked. If a block is reprioritized, its number changes; its name doesn't.
+- Section names are stable across blocks so chops can be tracked. If a section is reprioritized its number changes; its name doesn't.
+- A trailing letter (`1b`) marks a sub-section for a single chop that needs its own space.
 
-### 4.2 Items
+### 5.2 Chops
 
 ```
-- [<state>] [!] <text> [<tags>] [<evidence>]
+- [<state>] [!] <head> — <today's state> [<tags>] [<evidence>]
 ```
 
-- **state** — `[ ]` open, `[x]` closed today. Nothing else. There is no "in progress"; an item is either done or it isn't.
-- **`!`** — urgent. Placed immediately after the checkbox. An urgent item is one that, if not done today, costs something tomorrow. Three or more urgent items in one chop is a lint warning: if everything is urgent, nothing is.
-- **text** — one line, plus optional continuation lines indented by at least two spaces. Bold (`**`) inside the text is for human eyes; tools ignore it.
-  - **The head is the identity.** Everything before the first ` — ` (space, em-dash, space) is the item's *head*. Tools track an item across chops by its head (case-, punctuation- and markup-insensitive). Keep the head stable from day to day; put today's progress, numbers and state **after the dash**. `Cap the routing-api leak — 6000M + restart 04:00, fleet 12.1 → 4.6 GB` is the same item as yesterday's `Cap the routing-api leak — without it, it's back tomorrow`. If you rename the head, the old item is a silent drop (§8) and the new one is a new item.
-- **tags** — anywhere in the text, but by convention at the end:
-  - `#slipped` — this urgent item was inherited from a previous chop without being closed. Added by the roll, not by hand. Never remove it by hand; closing the item retires it.
-  - `#est` — a number in this item is an estimate, not a measurement.
-  - `#policy` — this item is a decision, not work. It needs an owner, not code.
+- **state** — `[ ]` open, `[x]` closed. Nothing else. There is no "in progress"; a chop is done or it isn't, and progress belongs in the text after the dash.
+- **`!`** — urgent, placed immediately after the checkbox: if it doesn't happen in this block's period, it costs something in the next. Three or more open urgent chops is a lint Warn — if everything is urgent, nothing is.
+- **head** — the text before the first ` — `. This is the chop's **identity** (§6). It is expected to survive verbatim from block to block.
+- **continuation** — further lines indented by at least two spaces.
+- **tags** — anywhere in the text, by convention at the end:
+  - `#slipped` — an urgent chop inherited without being closed. Added by the roll, never by hand. Closing the chop retires it.
+  - `#est` — a number here is estimated, not measured.
+  - `#policy` — a decision, not work. It needs an owner, not effort.
   - `#blocked` — cannot move until something outside the author's control happens. Pair with `@`.
-  - `@<who>` — waiting on a person or a team. Free text after `@`, no spaces.
-  - `~HH:MM` — local time this item was closed. **Written only by `chop take --stamp`, never by a person and never by a model.** Valid only on a closed item. Stripped by `key()`, so it never affects identity.
-- **evidence** — `→ <path or URL>` (also accepted: `-> `). Points at where the proof lives: a file in `evidence/`, a commit, a ticket, a log. Closed items that made a claim with a number **should** carry evidence. Lint hints when they don't.
-
-Examples:
+  - `@<who>` — waiting on a person or team. No spaces after the `@`.
+  - `~HH:MM` — local time this chop was closed. **Written only by `chop take --stamp`**, never by a person and never by a model. Valid only on a closed chop; stripped by `key()`.
+- **evidence** — `→ <path or URL>` (also `-> `). Closed chops that made a numeric claim should carry one; lint hints when they don't.
 
 ```
-- [ ] ! Cap the routing-api leak today — without it, it's back tomorrow
-- [x] Adopt orphan on 5055 — 7.3 GB, 130 restarts → evidence/2026-08-25-adopt.txt
-- [ ] Decide the ETA gate: 11 of 38 orders pass #policy @ops
-- [ ] Ask for `v$version` and charset before cutting over @dba #blocked
-- [ ] Sporadic drops — start counting them. Roughly 3/week #est
-- [ ] ! 12 unmanaged sockets — start with the 79xx block #slipped
+- [ ] ! Cost the spring menu — chef asked for it directly
+- [x] Recovered the veal stock — 7.3 L, 130 minutes unattended → evidence/2026-03-09-stock.txt
+- [ ] Decide the cut-off — 11 of 38 services have a number #policy @gm
+- [ ] Ask the supplier for churn date — before we switch @supplier #blocked
+- [ ] Sporadic warm spells — roughly 3 a week #est
+- [x] DROP: Garnish spec for the halibut — superseded by the new plating card
 ```
 
-### 4.3 The see-detail hint
+### 5.3 The see-detail hint
 
-An item that has a Detail section may end with `(see detail)`. Purely a reading aid.
+A chop with a Detail section may end with `(see detail)`. Purely a reading aid.
 
-## 5. Detail
+## 6. Identity and collisions
 
-Begins with `## Detail`. Contains `### ` headings that **mirror the Index block headings** (`### <n> · <name>`), each followed by free markdown: prose, tables, code, diagrams.
+A chop's **key** is its head, normalized: strip tags, `@who`, the evidence pointer, `~HH:MM`, `**`, backticks, `(see detail)`, and a leading `DROP:`; take the text before the first ` — `; lowercase; normalize punctuation; collapse whitespace.
 
-Rules:
+Punctuation is normalized two ways, because a model retyping a head will normalize it too:
 
-- A block appears in Detail **only if** at least one of its items needs context to be acted on. An Index-only block is normal.
-- Detail is for *what a reader needs to act*, not a diary. If it doesn't change what someone does next, chop it.
-- Sub-sections (`### 1b · ...`) are allowed for a single item that needs its own space.
-- Numbers in Detail obey rule 6.
+- An **apostrophe is an elision** and vanishes, so `supplier's` and `suppliers` are one chop.
+- **Every other mark is a joiner** and becomes a space, so `byte-diff`, `byte diff` and `byte/diff` are one chop.
 
-## 5b. Identity and collisions
+Treating them alike would either fuse two words that were never one or split a word that always was, and either shows up in `chop take` as a chop dropped plus a chop added.
 
-An item's **key** is its head, normalized: strip tags, `@who`, the evidence pointer, `~HH:MM`, `**`, backticks, `(see detail)`, and a leading `DROP:`; take the text before the first ` — `; lowercase; normalize punctuation; collapse whitespace.
+Keys are **file-scoped**. Two chops in one block that normalize to the same key are a lint Error. Keys are deliberately *not* scoped per section: moving a chop between sections is normal reprioritization, and section-scoped keys would make every move look like a drop plus an add.
 
-Punctuation is normalized in two ways, because a model retyping a head will normalize it too:
+## 7. Detail
 
-- An **apostrophe is an elision** and vanishes, so `supplier's` and `suppliers` are one item.
-- **Every other mark is a joiner** and becomes a space, so `byte-diff`, `byte diff` and `byte/diff` are one item.
+Begins with `## Detail`. Contains `### ` headings mirroring the Index sections, each followed by free markdown: prose, tables, code, diagrams.
 
-Treating them alike would either fuse two words that were never one or split a word that always was, and either shows up in `chop take` as an item dropped plus an item added.
+- A section appears in Detail **only if** one of its chops needs context to be acted on. An Index-only section is normal.
+- Detail is for *what a reader needs to act*, not a diary. If it doesn't change what someone does next, cut it.
+- Numbers in Detail obey §8.
 
-Keys are **file-scoped**. Two items in one chop that normalize to the same key are a lint Error — they cannot be tracked apart, and it is always a writing mistake. Keys are deliberately *not* scoped per block: moving an item between blocks is normal reprioritization, and block-scoped keys would make every move look like a drop plus an add.
+Detail is the evidence, and it is the surface a truncated paste destroys first. `chop take` therefore audits it: a section that shrinks sharply is a Warn, and the whole Detail section vanishing while open chops remain is an Error.
 
-## 6. Numbers
+## 8. Numbers
 
-Every number is **measured** unless tagged `#est` or written next to a hedge word (`about`, `roughly`, `around`, `~`, `approx`). Lint flags hedge words without `#est`.
+Every number is **measured** unless tagged `#est` or written next to a hedge (`about`, `roughly`, `around`, `~`, `approx`). Lint flags hedges without `#est`.
 
-"Measured" means someone ran the query, read the counter, or counted. The chop may say *how* it was measured; it should say *where the evidence is*.
+"Measured" means someone ran the query, read the gauge, or counted. The block may say how; it should say where the evidence is.
 
-## 7. Rolling
+## 9. Rolling
 
-Rolling produces chop *N+1* from chop *N*. `chop roll` does it mechanically; a model does it with judgment when handed a packet in `mode: roll` (see `prompts/update.md`). The mechanical rules:
+Rolling produces the next block from the current one. `chop roll` does it mechanically; a model does it with judgment when handed a packet in `mode: roll` (see `prompts/update.md`). The mechanical rules:
 
-1. Copy front matter. Set `date` to the new day and `from` to the old filename.
-2. For each Index block, keep the block heading and **only the open items**. Closed items are dropped — their record is the old chop and its evidence.
-3. Every open item that is **urgent (`!`)** and does not already carry `#slipped` gets `#slipped` appended.
-4. Blocks left with no open items are dropped from the Index.
-5. Detail is carried verbatim under an HTML comment marker (`<!-- carried from <file> -->`) for the author or model to rewrite or delete. Stale detail is a lint warning.
-6. Block order is **not** preserved automatically. Reordering is the author's first act of the day. (A tool may keep yesterday's order as a default; a reader should not assume it was reconsidered.)
+1. Copy the front matter. Set `date` to the new anchor, **mint a new `id`**, set `from` to the previous block's id, and drop `until`.
+2. For each section: keep the heading and **only the open chops**. Closed chops are dropped — their record is the previous block and its evidence.
+3. Every open chop marked `!` that does not already carry `#slipped` gets `#slipped`. The slip is information.
+4. Sections left with no open chops are dropped.
+5. Detail is carried under `<!-- carried from <id> -->` for the author or model to rewrite or delete. Stale carried detail is a lint Warn.
+6. Section order is **not** reconsidered. A tool keeps yesterday's order and marks it `<!-- order carried, not reconsidered -->`; reordering is the author's first act of the day, and a block that claims to have been reprioritized when it wasn't is a lie the record carries forward.
 
-An item that is **not** urgent can be inherited indefinitely without a tag. Aging is visible in `stats`, not in the file — that's deliberate. The file records the day; the block records the history.
+A non-urgent chop can be inherited indefinitely without a tag. Aging is visible in `chop stats`, not in the file — the file records the period; the board records the history. The `budget` (§2c) is what keeps indefinite inheritance from becoming invisible.
 
-## 8. Retiring
+## 10. Retiring
 
-An open item leaves a block in exactly two ways: it's closed (`[x]`) in some chop, or it's explicitly **dropped** — closed with the text prefixed `DROP:` and a reason. Silent disappearance between chops is a lint error when the two chops are compared.
+An open chop leaves a block in exactly two ways: it is closed (`[x]`), or it is **dropped** — closed with the text prefixed `DROP:` and a reason. Silent disappearance between blocks is a lint Error.
 
-## 9. Evidence directory
+## 11. Evidence directory
 
-`<block>/evidence/` holds whatever the chops point at. Convention: files are prefixed with the chop date, `2026-08-26-listeners.txt`. Evidence is never edited after the day it was written; write a new file.
+`<board>/evidence/` holds whatever the blocks point at. Convention: files are prefixed with the block's anchor date, `2026-03-09-listeners.txt`. Evidence is not named `BLOCK-…`, so it is never mistaken for a block. Evidence is never edited after the day it was written; write a new file.
 
-## 10. Pack
+## 12. Pack
 
-A **pack** is one text file containing N chops with a header index, built for feeding to a model. Format:
+A **pack** is one text file containing N blocks with a header index, for feeding to a model:
 
 ```
-# CHOP PACK
-block: <name>
-chops: <n>
-range: <first date> .. <last date>
+# CHOPBLOCK PACK
+board: <name>
+blocks: <n>
+range: <first anchor> .. <last anchor>
 generated: <ISO timestamp>
 tokens_est: <int>
 
@@ -152,18 +205,18 @@ tokens_est: <int>
 <path> : lines | words | tokens_est
 ...
 
-## CHOPS
-=== CHOP_BEGIN path=<path> ===
+## BLOCKS
+=== BLOCK_BEGIN path=<path> ===
 <verbatim file content>
-=== CHOP_END ===
+=== BLOCK_END ===
 ```
 
 Token estimates are `ceil(chars / 4)`. They are estimates.
 
-## 11. What is not in the spec
+## 13. What is not in the spec
 
-No assignees, no due dates, no story points, no status other than open/closed, no nesting deeper than one continuation. Each of these was left out on purpose. If you need them, you need a ticket system — and chops should point at it, not replace it.
+No assignees, no due dates, no story points, no status other than open/closed, no start times or durations, no nesting deeper than one continuation. Each was left out on purpose. If you need them, you need a ticket system — and blocks should point at it, not replace it.
 
-## 12. Versioning
+## 14. Versioning
 
-This is v0.1. Breaking changes bump the minor version until 1.0. A chop may declare `spec: 0.1` in front matter; absent means "latest at the time of writing".
+This is v0.2. Breaking changes bump the minor version until 1.0. A block declares its grammar through the protocol block's version; absent, assume the latest.

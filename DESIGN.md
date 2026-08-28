@@ -883,6 +883,16 @@ Two things worth carrying forward:
 
 **Local toolchain note:** verified against rustc/cargo 1.75 (Ubuntu apt), which required pinning `clap = =4.4.18` temporarily — clap ≥ 4.6 needs edition2024. `Cargo.toml` ships the permissive ranges (`clap = "4"`); `rust-version = "1.70"` is declared. If CI uses a modern toolchain this is a non-issue; the pin was only to compile here.
 
+### 2026-08-27 — FUR-style filenames
+
+`BLOCK-YYYYMMDD-<shortid>.md`. Adopted for compatibility with the maintainer's other tools, but it pays for itself here too, and only became necessary this session: **once `until:` exists, an anchor date is no longer unique.** Two blocks can legitimately share one. The short id separates them, sorts them stably, and lets `ls` answer which block is which without opening anything.
+
+`src/block/name.rs` owns the parsing; `walk.rs` sorts by `(date, short_id)` from the name alone, so listing a board never reads it. `find(board, date)` resolves by *anchor date* rather than filename, because a caller knows the day and not the id.
+
+Read but never written: `BLOCK-YYYYMMDD.md` (no id yet) and the bare `YYYY-MM-DD.md` from v0.1. Lint Hints the rename; the first write that mints an id renames the file. New Error: a filename whose date or id disagrees with the front matter.
+
+This is the migration problem from yesterday in its easy form, and here the format solves it — read the old shape, write the new, rename on touch. The head-rename case still has no path, and `chop migrate` is still owed. **60 tests.**
+
 ---
 
 **NEXT TASK — M2: `chop print` / `chop take` / `chop log` / `chop undo`.**
@@ -900,3 +910,40 @@ One file rather than two, because the packet header carries `mode: update | roll
 **Punctuation in `key()` settled early**, ahead of M2 rather than in M3, because `take` is where it bites and the migration cost was zero on the day exactly one private block existed. Apostrophes elide, other marks join. Both implementations changed together, so it is a format decision rather than a divergence; the reasoning is in `tests/fixtures/DIVERGENCES.md`. **42 lib tests + 6 integration.**
 
 The refinement worth remembering: the first attempt made *all* punctuation a joiner, and the test suite caught that it split `supplier's` into `supplier s` — which would break on any model that drops an apostrophe, the very failure the change was meant to prevent. Third time the tests have been right and the expectation wrong.
+
+
+### 2026-08-27 — format v0.2
+
+The vocabulary moved, and it moved because the title format forced the question. `# Block — <date> #<hash>` only parses one way: **the file is the block**. v0.1 had shipped with "block" meaning both the file and a priority group inside it — nobody caught it because each reading works alone.
+
+Settled: **chop** = one item of work; **block** = one file, one period; **section** = a priority group; **board** = the folder. The binary stays `chop`, now purely the verb. Code: `Chop`→`Block`, `Block`→`Section`, `Item`→`Chop`, `src/chop/`→`src/block/`.
+
+Also in v0.2:
+
+- **Ids.** UUID in the front matter, first eight on screen — the FUR split. `from:` now chains by id rather than filename, so a block can be retitled or re-anchored without breaking the chain. Optional by design: a hand-written block is legal without one (Hint, not Error) and the first `roll`/`take` adopts it, which is what keeps the zero-install claim true. `src/block/id.rs` mints v4 UUIDs from `/dev/urandom` with a clock+address fallback.
+- **Spans.** `until:` optional; `date` stays the anchor everything sorts and ages by. Permitted because the period is the worker's call, discouraged in the docs because a month cannot slip, it only sags.
+- **The budget.** `budget:` default 20. The reason is stated in SPEC §2c: a model in the loop is an asymmetric pump — adding is free, carrying is automatic, and retiring needs a written `DROP:`. So the format had friction on pruning and none on planting. Three mechanisms: prompt rule 9 ("add only what the person named"), the front-matter key, and a lint Warn plus a coloured board count. No auto-archive, ever — the silent-drop rule is the trust story.
+
+**53 tests green.** SPEC rewritten rather than substituted, because the first blind pass mapped both "chop" and "block" onto "block" and produced sentences like "A block is a directory of blocks."
+
+Two bugs found in the process, both by tests or lint rather than by reading:
+
+1. **`fs::read("/dev/urandom")`** hung the whole suite — an endless stream read to the end. `File::open` + `read_exact` instead. It failed as SIGKILL, not as an assertion, which is worth remembering: a test that hangs looks like a broken harness.
+2. **A vocabulary change has no migration path.** Hand-writing the first v0.2 block produced three "silent drop" Errors, all correct: heads containing the words "chop" and "block" had to change, and the head is the identity. The format's own cure — `DROP:` each old head, open the new one — is honest but costs six lines to rename three things, and would be far worse on a board with history. `chop migrate` is now on the roadmap. Lint did its job, on its author, on the first day the rule could bite.
+
+### 2026-08-27 — FUR-style filenames
+
+`BLOCK-YYYYMMDD-<shortid>.md`. Adopted for compatibility with the maintainer's other tools, but it pays for itself here too, and only became necessary this session: **once `until:` exists, an anchor date is no longer unique.** Two blocks can legitimately share one. The short id separates them, sorts them stably, and lets `ls` answer which block is which without opening anything.
+
+`src/block/name.rs` owns the parsing; `walk.rs` sorts by `(date, short_id)` from the name alone, so listing a board never reads it. `find(board, date)` resolves by *anchor date* rather than filename, because a caller knows the day and not the id.
+
+Read but never written: `BLOCK-YYYYMMDD.md` (no id yet) and the bare `YYYY-MM-DD.md` from v0.1. Lint Hints the rename; the first write that mints an id renames the file. New Error: a filename whose date or id disagrees with the front matter.
+
+This is the migration problem from yesterday in its easy form, and here the format solves it — read the old shape, write the new, rename on touch. The head-rename case still has no path, and `chop migrate` is still owed. **60 tests.**
+
+---
+
+**NEXT TASK — M2: `chop print` / `chop take` / `chop log` / `chop undo`.**
+Model: Sonnet-class, thinking on, high effort. Format is settled; nothing in M2's design changed except that `take`/`roll` mint an id when the block has none, and `take` reports over-budget as a Warn.
+Start by reading §2b, §5, §5c of this file, then `SPEC.md` §1, §2a and §6, then `src/block/key.rs` and `src/block/name.rs`. `take`/`roll` mint an id when the block has none **and rename the file to the canonical form**. Port `clipboard.rs` from `yggdrasil-cli/src/pick/clipboard.rs` verbatim, tests included, first.
+Blocked on nothing.

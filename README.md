@@ -1,13 +1,13 @@
 <p align="center">
-  <img width="200" alt="chopblock" src="/assets/logo.png" />
+  <img width="200" alt="chopblock" src="https://github.com/user-attachments/assets/REPLACE-ME" />
 </p>
 
 <h1 align="center">ChopBlock</h1>
 
 <p align="center">
   <strong>A daily work record with a grammar.</strong><br/>
-  One markdown file per day, ordered by priority, every number measured, every slip written down —
-  and readable by a model, so you never type an item into a form.
+  One markdown file per period, ordered by priority, every number measured, every slip written down —
+  and readable by a model, so you never type a task into a form.
 </p>
 
 ---
@@ -18,7 +18,7 @@ Task managers store *state*. They don't store the *argument*.
 
 When someone asks what you did, why an item waited three days, what it was blocked on, and what you measured before deciding — a board of tickets doesn't answer. A dated, ordered, plain-text record does.
 
-And because it's plain text with a fixed shape, the model you already work with can do the tedious part. You finish three tasks with it, you say **"update my list"**, and it hands the file back. `chop` verifies nothing was lost in translation and writes it.
+And because it's plain text with a fixed shape, the model you already work with can do the tedious part. You finish three tasks with it, you say **"update my list"**, and it hands the block back. `chop` verifies nothing was lost in translation and writes it.
 
 **The model is the interface. The file is the state. This binary is the round-trip.**
 
@@ -39,15 +39,15 @@ cargo install chopblock
 ```
 
 ```bash
-mkdir block && cd block
-chop new                    # today's chop
+mkdir board && cd board
+chop new                    # today's block: BLOCK-20260827-95b3d845.md
 chop                        # the board: what's open, how long, who you're waiting on
 
-chop print --copy           # chop + protocol → clipboard
+chop print --copy           # block + protocol → clipboard
                             # paste into any model, say "update my list"
 chop take                   # accept the reply: verify, diff, write, keep history
 
-chop roll                   # next morning: carry forward, tag what slipped
+chop roll                   # next morning: carry forward, tag what slipped, mint a new id
 chop lint                   # check the grammar
 chop stats                  # throughput, slip rate, aging
 chop pack --days 7 --prompt audit --copy    # the weekly audit, in one command
@@ -55,35 +55,41 @@ chop pack --days 7 --prompt audit --copy    # the weekly audit, in one command
 
 ---
 
-# The five rules
+# The words
 
-1. **Order is the signal.** Blocks are sorted by priority, not project. If the priority changes tomorrow, the blocks move.
-2. **Index on top, with checks.** `[x]` closed today, `[ ]` alive, `!` urgent.
-3. **Detail only where it's needed.** If an item is understood from its index line, it gets no detail.
-4. **Rolling is honest.** Closed items leave. Open items are inherited. An urgent item that didn't get done is inherited tagged `#slipped` — the slip is information.
+A **chop** is one item of work. A **block** is the file holding a period's chops — usually a day. A **board** is a folder of blocks. Chops, on the block.
+
+# The six rules
+
+1. **Order is the signal.** Sections are sorted by priority, not project. If the priority changes tomorrow, the sections move.
+2. **Index on top, with checks.** `[x]` closed, `[ ]` alive, `!` urgent.
+3. **Detail only where it's needed.** If a chop is understood from its index line, it gets no detail.
+4. **Rolling is honest.** Closed chops leave. Open chops are inherited. An urgent chop that didn't get done is inherited tagged `#slipped` — the slip is information.
 5. **Measured numbers, not estimated.** If it's an estimate, tag it `#est`.
+6. **A block has a budget.** Twenty open chops by default. Past that, lint says so — because a model in the loop adds for free and never prunes, and a block that only grows is a backlog wearing a day's clothes.
 
-One convention makes tracking work: an item is `<head> — <today's state>`. **The head is the identity** and stays the same day to day; everything after the dash is what changed. `chop lint` treats a renamed head as a silent drop.
+One convention makes tracking work: a chop is `<head> — <today's state>`. **The head is the identity** and stays the same day to day; everything after the dash is what changed. `chop lint` treats a renamed head as a silent drop.
 
 Full grammar in [SPEC.md](SPEC.md). Daily loop in [PROTOCOL.md](PROTOCOL.md). Design decisions and the build plan in [DESIGN.md](DESIGN.md).
 
 ---
 
-# What a chop looks like
+# What a block looks like
 
 ```markdown
 ---
+id: 4d0f8b27-91ac-4e63-b5d2-6a83f10c4e97
 date: 2026-03-10
 author: Marisol Vega · Sous
-from: 2026-03-09.md
+from: 7c1e9a04-3b52-4d18-8f6a-2e91c4d70b83
 priority_1: spring-menu
 ---
 
-<!-- chopblock:protocol 0.1
+<!-- chopblock:protocol 0.2
   ... the rules a model needs to update this file, so Mode A needs no install
 -->
 
-# Chop — 2026-03-10
+# Block — 2026-03-10 #4d0f8b27
 
 ## Index
 
@@ -102,7 +108,7 @@ Two full example days are in [`examples/`](examples/) — a sous chef's Monday a
 
 # What ChopBlock is not
 
-- Not a task manager: no assignees, no due dates, no sync, no app, and **no form to type items into** — the model is the clerk.
+- Not a task manager: no assignees, no due dates, no sync, no app, and **no form to type chops into** — the model is the clerk.
 - Not a journal: feelings go elsewhere.
 - Not a ticket system: chops point at tickets, they don't replace them.
 - Not model-specific: it ships prompts and a pack format, not an API key.
@@ -112,7 +118,7 @@ Two full example days are in [`examples/`](examples/) — a sous chef's Monday a
 
 # Philosophy
 
-To *chop* is to cut a day into ordered pieces; a **block** is what you cut on. Daily files are **chops**; the folder is the **block**.
+To *chop* is to cut work into pieces you can act on; the **block** is what you cut them on. One block per period, a board of blocks over time.
 
 Design principles:
 
@@ -131,10 +137,13 @@ A tool that asks you to trust it has made a claim. A tool whose record you can r
 
 ### Completed (v0.1.0-dev, M0–M1)
 
-* Chop format v0.1: front matter, priority blocks, item grammar, protocol block
+* Block format v0.2: front matter with `id`/`until`/`budget`, priority sections, chop grammar, protocol block
 * Parser and canonical renderer, byte-stable and clock-free
-* Item identity (`key`) and rename detection
-* Block walking; bare `chop` board with age heat and flags
+* Chop identity (`key`) and rename detection
+* Block ids: UUID in the file, short form on screen; `from:` chains by id
+* Spans (`until:`) and the open/closed budget
+* FUR-style filenames — `BLOCK-YYYYMMDD-<shortid>.md`, with v0.1 names still read
+* Board walking; bare `chop` view with age heat, flags, and the budget
 * Reference implementation (`oracle/`) and fixtures
 
 ### Planned
@@ -143,6 +152,7 @@ A tool that asks you to trust it has made a claim. A tool whose record you can r
 * **M3** — `chop lint` / `chop roll`
 * **M4** — `chop stats` / `chop pack` / `chop prompt`
 * **M5** — board polish, `AGENTS.md` for Mode B
+* **v0.2** — `chop migrate`, to rename chop heads across a board in one pass and record the mapping once
 * **v0.2** — `chop tick` / `chop add` for people with no model in the loop
 * **v0.3** — interactive picker; multi-author blocks
 * **v1.0** — MCP server, so an agent can `print`/`take` without a shell

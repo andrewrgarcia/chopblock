@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chop_oracle — reference implementation. The Rust crate is ported against this.
+"""chop_oracle — reference implementation (format v0.2). The crate is ported against this.
 
 Zero dependencies. Python 3.9+. Format: SPEC.md v0.1.
 """
@@ -21,6 +21,24 @@ FM_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.S)
 BLOCK_RE = re.compile(r"^###\s+(\d+[a-z]?)\s*(?:·|\.|:|-)\s*(.+?)\s*$")
 ITEM_RE = re.compile(r"^- \[( |x|X)\]\s*(!?)\s*(.*)$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+NAME_RE = re.compile(r"^BLOCK-(\d{8})(?:-([0-9a-f]+))?$")
+
+
+def parse_name(stem):
+    """(iso_date, short_id, legacy) or None. BLOCK-YYYYMMDD[-id], or a bare
+    ISO date for blocks written under format v0.1."""
+    m = NAME_RE.match(stem)
+    if m:
+        d = m.group(1)
+        return ("{}-{}-{}".format(d[0:4], d[4:6], d[6:8]), m.group(2), False)
+    if DATE_RE.match(stem):
+        return (stem, None, True)
+    return None
+
+
+def canonical_name(date, short_id):
+    compact = date.replace("-", "")
+    return "BLOCK-{}-{}.md".format(compact, short_id) if short_id else "BLOCK-{}.md".format(compact)
 HEDGE_RE = re.compile(r"(?:\b(?:about|roughly|around|approx\.?|approximately|maybe|circa)\b\s*|~\s*)\d", re.I)
 NUMBER_RE = re.compile(r"\d")
 EVIDENCE_RE = re.compile(r"(?:→|->)\s*\S+")
@@ -216,8 +234,13 @@ def parse(path: Path) -> Chop:
 
 
 def chops_in(block_dir: Path) -> list[Chop]:
-    files = sorted(p for p in block_dir.glob("*.md") if DATE_RE.match(p.stem))
-    return [parse(p) for p in files]
+    named = []
+    for p in block_dir.glob("*.md"):
+        got = parse_name(p.stem)
+        if got:
+            named.append((got[0], got[1] or "", p))
+    named.sort(key=lambda t: (t[0], t[1]))
+    return [parse(p) for _, _, p in named]
 
 
 # ----------------------------------------------------------------- lint
@@ -236,8 +259,15 @@ def lint(cut: Chop, prev: Optional[Chop] = None) -> list[tuple[str, int, str]]:
         d = cut.fm.get("date")
         if d and not DATE_RE.match(d):
             out.append(("ERROR", 1, "date '{}' is not YYYY-MM-DD".format(d)))
-        if d and cut.path.stem != d:
+        got = parse_name(cut.path.stem)
+        if d and got and got[0] != d:
             out.append(("ERROR", 1, "date '{}' does not match filename '{}'".format(d, cut.path.stem)))
+        if got and got[2]:
+            out.append(("HINT", 1, "legacy filename — rename to {}".format(
+                canonical_name(d or got[0], (cut.fm.get("id") or "")[:8] or None))))
+        if got and got[1] and cut.fm.get("id") and got[1] != cut.fm["id"][:8]:
+            out.append(("ERROR", 1, "filename id '{}' does not match front matter id '{}'".format(
+                got[1], cut.fm["id"][:8])))
 
     if not cut.blocks:
         out.append(("ERROR", 1, "no '## Index' blocks found"))
@@ -250,6 +280,19 @@ def lint(cut: Chop, prev: Optional[Chop] = None) -> list[tuple[str, int, str]]:
             expected = int(base.group()) + 1
         if not b.items:
             out.append(("WARN", b.line, "block '{}' has no items".format(b.name)))
+
+    if "id" not in cut.fm:
+        out.append(("HINT", 1, "no id — the tool mints one on the next write"))
+
+    open_items = [i for _, i in cut.items() if not i.closed]
+    try:
+        budget = int(cut.fm.get("budget", "20"))
+    except ValueError:
+        budget = 20
+    if len(open_items) > budget:
+        out.append(("WARN", 1,
+                    "{} open chops against a budget of {} — close, DROP, or move some to a later block".format(
+                        len(open_items), budget)))
 
     urgent_open = [i for _, i in cut.items() if i.urgent and not i.closed]
     if len(urgent_open) >= 3:
@@ -303,13 +346,22 @@ def lint(cut: Chop, prev: Optional[Chop] = None) -> list[tuple[str, int, str]]:
 
 # ----------------------------------------------------------------- roll
 
-def roll(prev: Chop, new_date: str, keep_detail: bool = True) -> Chop:
+def roll(prev: Chop, new_date: str, keep_detail: bool = True, new_id: str = "") -> Chop:
     fm = dict(prev.fm)
     order = list(prev.fm_order)
     fm["date"] = new_date
+    if new_id:
+        fm["id"] = new_id
+    elif "id" in fm:
+        # A rolled block is a new block; carrying the id would make two files
+        # claim to be the same record. The tool mints on write.
+        del fm["id"]
+        order = [k for k in order if k != "id"]
+    fm.pop("until", None)
+    order = [k for k in order if k != "until"]
     if "from" not in fm:
         order.insert(order.index("date") + 1 if "date" in order else 1, "from")
-    fm["from"] = prev.path.name
+    fm["from"] = prev.fm.get("id", prev.path.name)
 
     blocks: list[Block] = []
     for b in prev.blocks:
@@ -333,7 +385,7 @@ def roll(prev: Chop, new_date: str, keep_detail: bool = True) -> Chop:
 
     # Replace the title in place so the protocol block keeps its position
     # (SPEC 2b: immediately after the front matter, before the title).
-    title = "# Chop — {}".format(new_date)
+    title = "# Block — {}{}".format(new_date, " #" + new_id[:8] if new_id else "")
     preamble = list(prev.preamble)
     for i, l in enumerate(preamble):
         if l.startswith("# "):
@@ -348,8 +400,8 @@ def roll(prev: Chop, new_date: str, keep_detail: bool = True) -> Chop:
     if keep_detail and prev.detail:
         detail = [CARRIED_MARK.format(prev.path.name), ""] + list(prev.detail)
 
-    return Chop(prev.path.with_name(new_date + ".md"), fm, order,
-               "Chop — {}".format(new_date), preamble, blocks, detail, [ORDER_MARK])
+    return Chop(prev.path.with_name(canonical_name(new_date, (new_id or "")[:8] or None)), fm, order,
+               "Block — {}".format(new_date), preamble, blocks, detail, [ORDER_MARK])
 
 
 # ----------------------------------------------------------------- pack
@@ -365,13 +417,13 @@ def pack(block_dir: Path, days: Optional[int], since: Optional[str]) -> str:
     if days:
         cuts = cuts[-days:]
     if not cuts:
-        return "# CHOP PACK\nblock: {}\ncuts: 0\n".format(block_dir.name)
+        return "# CHOPBLOCK PACK\nblock: {}\ncuts: 0\n".format(block_dir.name)
     texts = [(c.path, c.path.read_text(encoding="utf-8")) for c in cuts]
     total = sum(tokens_est(t) for _, t in texts)
-    out = ["# CHOP PACK",
+    out = ["# CHOPBLOCK PACK",
            "spec: {}".format(SPEC_VERSION),
            "block: {}".format(block_dir.name),
-           "chops: {}".format(len(cuts)),
+           "blocks: {}".format(len(cuts)),
            "range: {} .. {}".format(cuts[0].date, cuts[-1].date),
            "generated: {}".format(dt.datetime.now().isoformat(timespec="seconds")),
            "tokens_est: {}".format(total),
@@ -380,9 +432,9 @@ def pack(block_dir: Path, days: Optional[int], since: Optional[str]) -> str:
            "path : lines | words | tokens_est"]
     for p, t in texts:
         out.append("{} : {} | {} | {}".format(p.name, t.count("\n") + 1, len(t.split()), tokens_est(t)))
-    out += ["", "## CHOPS"]
+    out += ["", "## BLOCKS"]
     for p, t in texts:
-        out += ["", "=== CHOP_BEGIN path={} ===".format(p.name), t.rstrip("\n"), "=== CHOP_END ==="]
+        out += ["", "=== BLOCK_BEGIN path={} ===".format(p.name), t.rstrip("\n"), "=== BLOCK_END ==="]
     return "\n".join(out) + "\n"
 
 
@@ -468,16 +520,39 @@ def stats(block_dir: Path) -> str:
 # ----------------------------------------------------------------- new
 
 TEMPLATE = """---
+id: {id}
 date: {date}
 author: Your Name · Team
 priority_1:
 ---
 
-# Chop — {date}
+<!-- chopblock:protocol 0.2
+This is a ChopBlock block: one period's work record, made of chops (items).
+If asked to update it:
+1. Return the WHOLE file, front matter to last line. Never a fragment.
+2. Keep every chop's head (text before the first " — ") exactly as is.
+   Put progress, numbers, and state after the dash. Never rename a head.
+3. Tick [x] only what the user says is done. Never remove an open chop;
+   to drop one write "- [x] DROP: <head> — <reason>".
+4. Add ONLY chops for work the user actually named. Never add suggestions,
+   next steps, or improvements of your own — a block that grows every time
+   it is touched stops being a day's work and becomes a backlog.
+5. Add new chops to the section they belong to. Do not reorder sections
+   unless told to; the order is the user's judgement about what matters.
+6. Numbers stay as given. Hedged numbers get #est. Decisions that aren't
+   work get #policy @owner. Waiting on someone gets @who. Never write a
+   timestamp — you do not know the clock; the tool stamps.
+7. Detail: add only what someone needs to act; cut what no longer does.
+   Never delete a whole Detail section that still has open chops above it.
+8. Never invent an id. The tool mints it.
+Rules: SPEC.md at github.com/andrewrgarcia/chopblock
+-->
+
+# Block — {date} #{short}
 
 ## Index
 
-### 1 · first-block
+### 1 · first-section
 - [ ] first item
 
 ---
@@ -495,11 +570,13 @@ def main(argv=None) -> int:
     p = sub.add_parser("new", help="create an empty chop for a date")
     p.add_argument("block", type=Path)
     p.add_argument("--date", default=dt.date.today().isoformat())
+    p.add_argument("--id", default="")
 
     p = sub.add_parser("roll", help="roll the latest chop forward")
     p.add_argument("block", type=Path)
     p.add_argument("--date", default=dt.date.today().isoformat())
     p.add_argument("--no-detail", action="store_true", help="don't carry Detail")
+    p.add_argument("--id", default="", help="explicit id, for reproducible fixtures")
     p.add_argument("--stdout", action="store_true", help="print instead of writing")
 
     p = sub.add_parser("lint", help="check chops against the spec")
@@ -517,11 +594,11 @@ def main(argv=None) -> int:
 
     if a.cmd == "new":
         a.block.mkdir(parents=True, exist_ok=True)
-        target = a.block / (a.date + ".md")
+        target = a.block / canonical_name(a.date, (a.id or "")[:8] or None)
         if target.exists():
             print("exists: {}".format(target), file=sys.stderr)
             return 1
-        target.write_text(TEMPLATE.format(date=a.date), encoding="utf-8")
+        target.write_text(TEMPLATE.format(date=a.date, short=(a.id or "00000000")[:8], id=a.id or "00000000-0000-4000-8000-000000000000"), encoding="utf-8")
         print(target)
         return 0
 
@@ -534,7 +611,7 @@ def main(argv=None) -> int:
         if prev.date == a.date:
             print("latest chop already is {}".format(a.date), file=sys.stderr)
             return 1
-        new = roll(prev, a.date, keep_detail=not a.no_detail)
+        new = roll(prev, a.date, keep_detail=not a.no_detail, new_id=a.id)
         text = new.render()
         if a.stdout:
             sys.stdout.write(text)
@@ -552,7 +629,7 @@ def main(argv=None) -> int:
         files: list[Path] = []
         for pth in a.paths:
             files += sorted(pth.glob("*.md")) if pth.is_dir() else [pth]
-        files = [f for f in files if DATE_RE.match(f.stem)]
+        files = [f for f in files if parse_name(f.stem)]
         worst = 0
         by_dir: dict[Path, list[Chop]] = {}
         for f in files:

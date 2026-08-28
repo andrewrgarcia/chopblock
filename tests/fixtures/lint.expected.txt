@@ -1,4 +1,4 @@
-WARN  examples/2026-03-09.md:30  4 open urgent items — if everything is urgent, nothing is
-HINT  examples/2026-03-09.md:37  closed item with a number but no evidence pointer: 'Temp log at open — OK, 2 °C on both probes'
-HINT  examples/2026-03-09.md:44  closed item with a number but no evidence pointer: 'Brought the pastry cooler onto the temp log (probe 8)'
-HINT  examples/2026-03-10.md:46  #policy without an owner (@who): 'Decide target: second fridge vs a reach-in on the line — depends on wh'
+WARN  examples/BLOCK-20260309-7c1e9a04.md:36  4 open urgent items — if everything is urgent, nothing is
+HINT  examples/BLOCK-20260309-7c1e9a04.md:43  closed item with a number but no evidence pointer: 'Temp log at open — OK, 2 °C on both probes'
+HINT  examples/BLOCK-20260309-7c1e9a04.md:50  closed item with a number but no evidence pointer: 'Brought the pastry cooler onto the temp log (probe 8)'
+HINT  examples/BLOCK-20260310-4d0f8b27.md:52  #policy without an owner (@who): 'Decide target: second fridge vs a reach-in on the line — depends on wh'

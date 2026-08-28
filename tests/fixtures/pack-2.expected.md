@@ -1,43 +1,49 @@
-# CHOP PACK
+# CHOPBLOCK PACK
 spec: 0.1
 block: examples
-chops: 2
+blocks: 2
 range: 2026-03-09 .. 2026-03-10
-tokens_est: 3775
+tokens_est: 3959
 
 ## INDEX
 path : lines | words | tokens_est
-2026-03-09.md : 94 | 938 | 1238
-2026-03-10.md : 143 | 1869 | 2537
+BLOCK-20260309-7c1e9a04.md : 100 | 996 | 1327
+BLOCK-20260310-4d0f8b27.md : 149 | 1927 | 2632
 
-## CHOPS
+## BLOCKS
 
-=== CHOP_BEGIN path=2026-03-09.md ===
+=== BLOCK_BEGIN path=BLOCK-20260309-7c1e9a04.md ===
 ---
+id: 7c1e9a04-3b52-4d18-8f6a-2e91c4d70b83
 date: 2026-03-09
 author: Marisol Vega · Sous
 team: line
 priority_1: spring-menu
 ---
 
-<!-- chopblock:protocol 0.1
-This is a ChopBlock chop: one day's work record. If asked to update it:
+<!-- chopblock:protocol 0.2
+This is a ChopBlock block: one period's work record, made of chops (items).
+If asked to update it:
 1. Return the WHOLE file, front matter to last line. Never a fragment.
-2. Keep every item's head (text before the first " — ") exactly as is.
+2. Keep every chop's head (text before the first " — ") exactly as is.
    Put progress, numbers, and state after the dash. Never rename a head.
-3. Tick [x] only what the user says is done. Never remove an open item;
+3. Tick [x] only what the user says is done. Never remove an open chop;
    to drop one write "- [x] DROP: <head> — <reason>".
-4. Add new items to the block they belong to, at the position their
-   priority earns. Do not reorder blocks unless told to.
-5. Numbers stay as given. Hedged numbers get #est. Decisions that aren't
-   code get #policy @owner. Waiting on someone gets @who. Never write a
+4. Add ONLY chops for work the user actually named. Never add suggestions,
+   next steps, or improvements of your own — a block that grows every time
+   it is touched stops being a day's work and becomes a backlog.
+5. Add new chops to the section they belong to. Do not reorder sections
+   unless told to; the order is the user's judgement about what matters.
+6. Numbers stay as given. Hedged numbers get #est. Decisions that aren't
+   work get #policy @owner. Waiting on someone gets @who. Never write a
    timestamp — you do not know the clock; the tool stamps.
-6. Detail: add only what someone needs to act; cut what no longer does.
-   Never delete a whole Detail section that still has open items above it.
+7. Detail: add only what someone needs to act; cut what no longer does.
+   Never delete a whole Detail section that still has open chops above it.
+8. Never invent an id. The tool mints it.
 Rules: SPEC.md at github.com/andrewrgarcia/chopblock
 -->
 
-# Chop — 2026-03-09
+# Block — 2026-03-09 #7c1e9a04
 
 ## Index
 
@@ -106,35 +112,41 @@ Skimmed, strained and re-covered: 7.3 L recovered, colour fine, salt high but us
 Immediate: lid on and a timer on the rail. That is a tourniquet, not a fix: at 1.6 L/h a full pot is gone by service. Give the times to chef — the pattern is the burner, not the recipe.
 
 Dependency note: the Friday braise takes from this pot. While the stock was over-reducing, the braise was being seasoned against something twice as salty as the recipe assumes.
-=== CHOP_END ===
+=== BLOCK_END ===
 
-=== CHOP_BEGIN path=2026-03-10.md ===
+=== BLOCK_BEGIN path=BLOCK-20260310-4d0f8b27.md ===
 ---
+id: 4d0f8b27-91ac-4e63-b5d2-6a83f10c4e97
 date: 2026-03-10
 author: Marisol Vega · Sous
 team: line
-from: 2026-03-09.md
+from: 7c1e9a04-3b52-4d18-8f6a-2e91c4d70b83
 priority_1: spring-menu
 ---
 
-<!-- chopblock:protocol 0.1
-This is a ChopBlock chop: one day's work record. If asked to update it:
+<!-- chopblock:protocol 0.2
+This is a ChopBlock block: one period's work record, made of chops (items).
+If asked to update it:
 1. Return the WHOLE file, front matter to last line. Never a fragment.
-2. Keep every item's head (text before the first " — ") exactly as is.
+2. Keep every chop's head (text before the first " — ") exactly as is.
    Put progress, numbers, and state after the dash. Never rename a head.
-3. Tick [x] only what the user says is done. Never remove an open item;
+3. Tick [x] only what the user says is done. Never remove an open chop;
    to drop one write "- [x] DROP: <head> — <reason>".
-4. Add new items to the block they belong to, at the position their
-   priority earns. Do not reorder blocks unless told to.
-5. Numbers stay as given. Hedged numbers get #est. Decisions that aren't
-   code get #policy @owner. Waiting on someone gets @who. Never write a
+4. Add ONLY chops for work the user actually named. Never add suggestions,
+   next steps, or improvements of your own — a block that grows every time
+   it is touched stops being a day's work and becomes a backlog.
+5. Add new chops to the section they belong to. Do not reorder sections
+   unless told to; the order is the user's judgement about what matters.
+6. Numbers stay as given. Hedged numbers get #est. Decisions that aren't
+   work get #policy @owner. Waiting on someone gets @who. Never write a
    timestamp — you do not know the clock; the tool stamps.
-6. Detail: add only what someone needs to act; cut what no longer does.
-   Never delete a whole Detail section that still has open items above it.
+7. Detail: add only what someone needs to act; cut what no longer does.
+   Never delete a whole Detail section that still has open chops above it.
+8. Never invent an id. The tool mints it.
 Rules: SPEC.md at github.com/andrewrgarcia/chopblock
 -->
 
-# Chop — 2026-03-10
+# Block — 2026-03-10 #4d0f8b27
 
 ## Index
 
@@ -251,4 +263,4 @@ It can be trialled this week on the cold station without asking anyone, and I ca
 - mixed to the card it tests out of spec for food contact → **we have been rinsing boards in it**
 
 The wrong mixes are not one-offs: three were made in the same shift, which matches the "everything tastes of chlorine" complaint from 03-08. Mixing is safe *if* the strength is read off the drum. Card rewritten to require it; note left with the opening checklist.
-=== CHOP_END ===
+=== BLOCK_END ===

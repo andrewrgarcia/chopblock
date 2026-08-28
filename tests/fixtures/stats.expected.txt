@@ -4,7 +4,7 @@ date        opened  closed  open  urgent  slipped  waiting  policy
 
 slip rate: 2/4 urgent items rolled at least once
 
-aging (open items in 2026-03-10.md):
+aging (open items in BLOCK-20260310-4d0f8b27.md):
 days  flags        block                 item
    1  !S           spring-menu           **Cost the spring menu** — **first pass done on 14 of 19 dis
    1    @          spring-menu           Allergen card from the chef — per dish or per station? Where

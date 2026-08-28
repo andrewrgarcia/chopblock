@@ -9,16 +9,16 @@ use std::path::Path;
 
 use colored::Colorize;
 
-use crate::chop::{walk, Chop};
+use crate::block::{walk, Block};
 use crate::ui::heat;
 use crate::ui::style::color_enabled;
 
 /// First appearance of every item key in the block, as a date string.
-fn first_seen(chops: &[Chop]) -> HashMap<String, String> {
+fn first_seen(chops: &[Block]) -> HashMap<String, String> {
     let mut out: HashMap<String, String> = HashMap::new();
     for chop in chops {
         let Some(date) = chop.date() else { continue };
-        for (_, item) in chop.items() {
+        for (_, item) in chop.chops() {
             out.entry(item.key()).or_insert_with(|| date.to_string());
         }
     }
@@ -38,7 +38,7 @@ fn days_between(from: &str, to: &str) -> i64 {
     (b - a).num_days().max(0)
 }
 
-fn flags(item: &crate::chop::Item) -> String {
+fn flags(item: &crate::block::Chop) -> String {
     format!(
         "{}{}{}{}{}",
         if item.urgent { "!" } else { " " },
@@ -65,10 +65,10 @@ fn truncate(s: &str, n: usize) -> String {
 
 pub fn run(block: &str, date: Option<&str>) -> i32 {
     let dir = Path::new(block);
-    let chops = walk::chops_in(dir);
+    let chops = walk::blocks_in(dir);
 
     if chops.is_empty() {
-        eprintln!("⚠️  no chops in '{}' — run `chop new` to start one", block);
+        eprintln!("⚠️  no blocks in '{}' — run `chop new` to start one", block);
         return 1;
     }
 
@@ -76,7 +76,7 @@ pub fn run(block: &str, date: Option<&str>) -> i32 {
         Some(d) => match chops.iter().find(|c| c.date() == Some(d)) {
             Some(c) => c.clone(),
             None => {
-                eprintln!("⚠️  no chop for {d} in '{block}'");
+                eprintln!("⚠️  no block for {d} in '{block}'");
                 return 1;
             }
         },
@@ -86,8 +86,8 @@ pub fn run(block: &str, date: Option<&str>) -> i32 {
     let today_date = today.date().unwrap_or("????-??-??").to_string();
     let seen = first_seen(&chops);
 
-    let open: Vec<_> = today.items().filter(|(_, i)| !i.closed).collect();
-    let closed = today.items().filter(|(_, i)| i.closed).count();
+    let open: Vec<_> = today.chops().filter(|(_, i)| !i.closed).collect();
+    let closed = today.chops().filter(|(_, i)| i.closed).count();
     let slipped = open.iter().filter(|(_, i)| i.has_tag("#slipped")).count();
 
     let mut waits: Vec<(String, usize)> = Vec::new();
@@ -118,12 +118,21 @@ pub fn run(block: &str, date: Option<&str>) -> i32 {
     let latest = date.is_none() && chops.last().and_then(|c| c.date()) == Some(&today_date);
     let stale = if latest { "" } else { " (not the latest)" };
 
+    let id = today
+        .short_id()
+        .map(|i| format!(" #{i}"))
+        .unwrap_or_default();
+    let span = match today.until() {
+        Some(u) => format!("{today_date} → {u}"),
+        None => today_date.clone(),
+    };
+
     if color_enabled() {
         println!(
             "{}  {}  {} · {} open · {} slipped{}{}",
             "🔪 chop".magenta().bold(),
             format!("{name}/").cyan().bold(),
-            today_date,
+            format!("{span}{id}"),
             open.len(),
             slipped,
             waiting,
@@ -131,14 +140,14 @@ pub fn run(block: &str, date: Option<&str>) -> i32 {
         );
     } else {
         println!(
-            "🔪 chop  {name}/  {today_date} · {} open · {slipped} slipped{waiting}{stale}",
+            "🔪 chop  {name}/  {span}{id} · {} open · {slipped} slipped{waiting}{stale}",
             open.len()
         );
     }
     println!();
 
     // ── blocks ────────────────────────────────────────────────────────
-    for b in &today.blocks {
+    for b in &today.sections {
         let heading = format!("{} · {}", b.num, b.name);
         if color_enabled() {
             println!("{}", heading.cyan().bold());
@@ -146,7 +155,7 @@ pub fn run(block: &str, date: Option<&str>) -> i32 {
             println!("{heading}");
         }
 
-        for item in &b.items {
+        for item in &b.chops {
             let mark = if item.closed { "[x]" } else { "[ ]" };
             let f = flags(item);
             let age = if item.closed {
@@ -188,8 +197,14 @@ pub fn run(block: &str, date: Option<&str>) -> i32 {
     }
 
     // ── footer ────────────────────────────────────────────────────────
+    let budget = today.budget();
+    let over = if open.len() > budget {
+        format!(" · over budget ({budget})")
+    } else {
+        String::new()
+    };
     let footer = format!(
-        "🪵 {closed} closed · {} open · {slipped} slipped",
+        "🪵 {closed} closed · {} open · {slipped} slipped{over}",
         open.len()
     );
     println!("{}", crate::ui::style::thin_rule(72));
@@ -222,10 +237,10 @@ mod tests {
     #[test]
     fn first_seen_remembers_the_earliest_day_an_item_appeared() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
-        let chops = walk::chops_in(&dir);
+        let chops = walk::blocks_in(&dir);
         let seen = first_seen(&chops);
         // The costing item is present on both example days.
-        let key = crate::chop::key::key("Cost the spring menu — first pass done on 14 of 19 dishes");
+        let key = crate::block::key::key("Cost the spring menu — first pass done on 14 of 19 dishes");
         assert_eq!(seen.get(&key).map(String::as_str), Some("2026-03-09"));
     }
 

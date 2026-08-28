@@ -1,0 +1,21 @@
+<!-- chopblock:protocol 0.2
+This is a ChopBlock block: one period's work record, made of chops (items).
+If asked to update it:
+1. Return the WHOLE file, front matter to last line. Never a fragment.
+2. Keep every chop's head (text before the first " — ") exactly as is.
+   Put progress, numbers, and state after the dash. Never rename a head.
+3. Tick [x] only what the user says is done. Never remove an open chop;
+   to drop one write "- [x] DROP: <head> — <reason>".
+4. Add ONLY chops for work the user actually named. Never add suggestions,
+   next steps, or improvements of your own — a block that grows every time
+   it is touched stops being a day's work and becomes a backlog.
+5. Add new chops to the section they belong to. Do not reorder sections
+   unless told to; the order is the user's judgement about what matters.
+6. Numbers stay as given. Hedged numbers get #est. Decisions that aren't
+   work get #policy @owner. Waiting on someone gets @who. Never write a
+   timestamp — you do not know the clock; the tool stamps.
+7. Detail: add only what someone needs to act; cut what no longer does.
+   Never delete a whole Detail section that still has open chops above it.
+8. Never invent an id. The tool mints it.
+Rules: SPEC.md at github.com/andrewrgarcia/chopblock
+-->

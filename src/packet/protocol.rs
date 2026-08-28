@@ -11,10 +11,10 @@
 pub const MARKER: &str = "<!-- chopblock:protocol ";
 
 /// Version this build writes.
-pub const VERSION: &str = "0.1";
+pub const VERSION: &str = "0.2";
 
 /// The block `chop new` and `chop roll` write.
-pub const BLOCK: &str = include_str!("protocol_0_1.txt");
+pub const BLOCK: &str = include_str!("protocol_0_2.txt");
 
 /// The version declared by a chop's preamble, if it has a protocol block.
 pub fn version_of(preamble: &[String]) -> Option<String> {
@@ -42,7 +42,7 @@ mod tests {
 
     #[test]
     fn a_chop_without_the_block_reports_no_version() {
-        let preamble = vec!["# Chop — 2026-03-09".to_string()];
+        let preamble = vec!["# Block — 2026-03-09".to_string()];
         assert_eq!(version_of(&preamble), None);
         assert!(!is_current(&preamble));
     }
@@ -50,7 +50,7 @@ mod tests {
     #[test]
     fn the_examples_carry_a_current_block() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
-        for chop in crate::chop::walk::chops_in(&dir) {
+        for chop in crate::block::walk::blocks_in(&dir) {
             assert!(
                 is_current(&chop.preamble),
                 "{:?} is missing a current protocol block",

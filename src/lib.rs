@@ -8,7 +8,7 @@
 //! subprocess.
 
 pub mod board;
-pub mod chop;
+pub mod block;
 pub mod history;
 pub mod lint;
 pub mod pack;

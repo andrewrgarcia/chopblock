@@ -10,7 +10,7 @@
 //! `pending_commands_are_named_not_silent` so nobody mistakes an unbuilt
 //! command for a broken one.
 
-use chopblock::chop::Chop;
+use chopblock::block::Block;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -47,7 +47,7 @@ fn examples_round_trip_byte_for_byte() {
         let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
             continue;
         };
-        if !chopblock_is_chop_name(stem) {
+        if !chopblock_is_block_name(stem) {
             continue;
         }
 
@@ -69,32 +69,36 @@ fn examples_round_trip_byte_for_byte() {
 /// round-trips. Rolling is built in M3; until then this pins the *shape* of
 /// what M3 has to produce, so the builder has a target that already parses.
 #[test]
-fn the_roll_fixture_is_a_valid_chop() {
-    let fixture = read(&repo().join("tests/fixtures/roll-2026-03-11.expected.md"));
+fn the_roll_fixture_is_a_valid_block() {
+    let fixture = read(&repo().join("tests/fixtures/roll-20260311-1a2b3c4d.expected.md"));
 
     assert_eq!(render_file(&fixture), fixture, "roll fixture does not round-trip");
 
-    let chop = parse_file(&fixture);
-    assert_eq!(chop.date(), Some("2026-03-11"));
-    assert_eq!(chop.front_get("from"), Some("2026-03-10.md"));
+    let block = parse_file(&fixture);
+    assert_eq!(block.date(), Some("2026-03-11"));
+    assert_eq!(
+        block.front_get("from"),
+        Some("4d0f8b27-91ac-4e63-b5d2-6a83f10c4e97"),
+        "from chains by id, so a retitled block does not break the chain"
+    );
 
     // Rolling drops closed items and tags urgent survivors.
     assert!(
-        chop.items().all(|(_, i)| !i.closed),
-        "a rolled chop carries no closed items"
+        block.chops().all(|(_, i)| !i.closed),
+        "a rolled block carries no closed chops"
     );
-    let slipped = chop
-        .items()
+    let slipped = block
+        .chops()
         .filter(|(_, i)| i.has_tag("#slipped"))
         .count();
     assert_eq!(slipped, 2, "both urgent survivors should be tagged");
 
     // And it still carries the protocol block, or Mode A breaks tomorrow.
     assert!(
-        chop.preamble
+        block.preamble
             .iter()
             .any(|l| l.starts_with("<!-- chopblock:protocol ")),
-        "a rolled chop must keep the protocol block"
+        "a rolled block must keep the protocol block"
     );
 }
 
@@ -103,12 +107,12 @@ fn the_roll_fixture_is_a_valid_chop() {
 #[test]
 fn the_pack_fixture_names_both_days() {
     let fixture = read(&repo().join("tests/fixtures/pack-2.expected.md"));
-    assert!(fixture.starts_with("# CHOP PACK"));
-    assert!(fixture.contains("chops: 2"));
-    assert!(fixture.contains("2026-03-09.md"));
-    assert!(fixture.contains("2026-03-10.md"));
-    assert!(fixture.contains("=== CHOP_BEGIN"));
-    assert!(fixture.contains("=== CHOP_END ==="));
+    assert!(fixture.starts_with("# CHOPBLOCK PACK"));
+    assert!(fixture.contains("blocks: 2"));
+    assert!(fixture.contains("BLOCK-20260309-7c1e9a04.md"));
+    assert!(fixture.contains("BLOCK-20260310-4d0f8b27.md"));
+    assert!(fixture.contains("=== BLOCK_BEGIN"));
+    assert!(fixture.contains("=== BLOCK_END ==="));
 }
 
 /// Bare `chop` renders the latest day and exits clean. This is the command
@@ -127,6 +131,7 @@ fn the_board_renders_the_latest_day() {
     assert!(text.contains("2026-03-10"), "header names the day:\n{text}");
     assert!(text.contains("spring-menu"), "blocks are listed:\n{text}");
     assert!(text.contains("14 open"), "open count:\n{text}");
+    assert!(text.contains("#4d0f8b27"), "short id in the header:\n{text}");
     assert!(text.contains("2 slipped"), "slip count:\n{text}");
     assert!(text.contains("@chef(2)"), "waiting list aggregates:\n{text}");
     // Redirected output must be plain, so the board is diffable.
@@ -182,14 +187,14 @@ fn pending_commands_are_named_not_silent() {
 
 // ── helpers ───────────────────────────────────────────────────────────
 
-fn chopblock_is_chop_name(stem: &str) -> bool {
-    chopblock::chop::walk::is_chop_name(stem)
+fn chopblock_is_block_name(stem: &str) -> bool {
+    chopblock::block::walk::is_block_name(stem)
 }
 
-fn parse_file(text: &str) -> Chop {
-    chopblock::chop::parse::parse(text, None)
+fn parse_file(text: &str) -> Block {
+    chopblock::block::parse::parse(text, None)
 }
 
 fn render_file(text: &str) -> String {
-    chopblock::chop::render::render(&parse_file(text))
+    chopblock::block::render::render(&parse_file(text))
 }

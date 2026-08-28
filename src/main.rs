@@ -26,7 +26,7 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Commands>,
 
-    /// Block directory (default: current directory)
+    /// Section directory (default: current directory)
     #[arg(long, global = true, default_value = ".")]
     pub path: String,
 
@@ -112,7 +112,7 @@ pub enum Commands {
     ///
     /// Closed items leave, open items are inherited, and any urgent item that
     /// wasn't closed is tagged #slipped — the slip is information. Detail is
-    /// carried under a marker for you to rewrite or delete. Block order is
+    /// carried under a marker for you to rewrite or delete. Section order is
     /// carried, not reconsidered: reordering is your first act of the day.
     Roll {
         #[arg(long)]
@@ -137,7 +137,7 @@ pub enum Commands {
     /// silent drop, a date that doesn't match the filename, two items with the
     /// same head. Warnings keep the record honest. Hints are taste.
     Lint {
-        /// Chop files or a block directory
+        /// Block files or a block directory
         paths: Vec<String>,
     },
 
